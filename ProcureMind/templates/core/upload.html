@@ -1,0 +1,53 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Upload CSV - ProcureMind{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="bi bi-upload"></i> Upload Spend CSV</h3>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="csv_file" class="form-label">Select CSV File</label>
+                        <input type="file" class="form-control" id="csv_file" name="csv_file" accept=".csv" required>
+                        <div class="form-text">
+                            CSV file should contain columns: supplier_name, amount, date (YYYY-MM-DD), 
+                            and optionally: currency, category, description, supplier_code, country, supplier_category
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-upload"></i> Upload
+                    </button>
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Back to Dashboard
+                    </a>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5><i class="bi bi-info-circle"></i> CSV Format Example</h5>
+            </div>
+            <div class="card-body">
+                <p>Your CSV file should follow this format:</p>
+                <pre class="bg-light p-3"><code>supplier_name,amount,date,currency,category,description
+Acme Corp,15000.50,2024-01-15,ZAR,IT Services,Monthly service fee
+Tech Solutions,8500.00,2024-01-20,ZAR,Software,License renewal
+Global Supplies,3200.75,2024-02-01,ZAR,Office Supplies,Office equipment</code></pre>
+                <p class="text-muted mt-2">
+                    <strong>Required columns:</strong> supplier_name, amount, date<br>
+                    <strong>Optional columns:</strong> currency (default: ZAR), category, description, 
+                    supplier_code, country, supplier_category
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

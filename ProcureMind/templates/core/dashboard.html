@@ -1,0 +1,332 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Dashboard - ProcureMind{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ---------------------------------------------
+       Basic card styling for interactive statistics
+       Adds left border highlight + hover animation
+    ---------------------------------------------- */
+    .stat-card {
+        border-left: 4px solid #0d6efd;
+        transition: transform 0.2s;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+
+    /* Ensures consistent chart sizing */
+    .chart-container {
+        position: relative;
+        height: 300px;
+        margin-bottom: 2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ---------------------------------------------------------
+     DASHBOARD HEADER
+     Gives the user context: analytics + risk management hub
+---------------------------------------------------------- -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h1><i class="bi bi-speedometer2"></i> Dashboard</h1>
+        <p class="text-muted">Procurement analytics and risk management</p>
+    </div>
+</div>
+
+<!-- ---------------------------------------------------------
+     STATISTICS CARDS (DYNAMICALLY POPULATED VIA AJAX)
+     Values update when dashboard_data endpoint returns results
+---------------------------------------------------------- -->
+<div class="row mb-4" id="stats-cards">
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Total Suppliers</h5>
+                <h2 id="total-suppliers">-</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Total Spend</h5>
+                <h2 id="total-spend">-</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Total Records</h5>
+                <h2 id="total-records">-</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Risk Predictions</h5>
+                <h2 id="total-predictions">-</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ---------------------------------------------------------
+     ACTION BUTTONS
+     All model interactions (training + predictions)
+---------------------------------------------------------- -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex gap-2 flex-wrap">
+
+            <!-- Train ML risk model -->
+            <form method="post" action="{% url 'core:train_model' %}">
+                {% csrf_token %}
+                <button class="btn btn-primary">
+                    <i class="bi bi-cpu"></i> Train Risk Model
+                </button>
+            </form>
+
+            <!-- Train forecasting model -->
+            <form method="post" action="{% url 'core:train_forecast_model' %}">
+                {% csrf_token %}
+                <button class="btn btn-primary">
+                    <i class="bi bi-graph-up"></i> Train Forecast Model
+                </button>
+            </form>
+
+            <!-- Run risk predictions -->
+            <form method="post" action="{% url 'core:predict_risk' %}">
+                {% csrf_token %}
+                <button class="btn btn-success">
+                    <i class="bi bi-shield-check"></i> Predict Risk
+                </button>
+            </form>
+
+            <!-- Upload spend + supplier data -->
+            <a href="{% url 'core:upload_csv' %}" class="btn btn-info">
+                <i class="bi bi-upload"></i> Upload CSV
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- ---------------------------------------------------------
+     CHARTS SECTION
+     Each chart container corresponds to a Chart.js instance
+---------------------------------------------------------- -->
+<div class="row">
+    <div class="col-md-6">
+        <!-- Risk Distribution Pie Chart -->
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-pie-chart"></i> Risk Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="riskChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <!-- Monthly Spend Line Chart -->
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-bar-chart"></i> Monthly Spend</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="spendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ---------------------------------------------------------
+     SECOND ROW OF CHARTS
+---------------------------------------------------------- -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <!-- Top Suppliers Bar Chart -->
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-trophy"></i> Top Suppliers by Spend</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="suppliersChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <!-- Spend Forecast (trained model required) -->
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-graph-up"></i> Spend Forecast</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="forecastChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js CDN for interactive visual analytics -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+    /* ----------------------------------------------------------
+       DASHBOARD DATA LOADING + CHART RENDERING LOGIC
+       Fetches data from backend endpoint and dynamically updates
+       cards + generates charts using Chart.js
+    ----------------------------------------------------------- */
+    fetch('{% url "core:dashboard_data" %}')
+        .then(response => response.json())
+        .then(data => {
+
+            /* -------------------------------
+               UPDATE DASHBOARD STATISTICS
+            -------------------------------- */
+            document.getElementById('total-suppliers').textContent = data.total_suppliers || 0;
+
+            // Format spend using ZA currency formatting
+            document.getElementById('total-spend').textContent =
+                'R' + (data.total_spend || 0).toLocaleString('en-ZA', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+
+            document.getElementById('total-records').textContent = data.total_records || 0;
+
+            // Total predictions = sum of all risk categories
+            const totalPredictions = Object.values(data.risk_distribution || {}).reduce((a, b) => a + b, 0);
+            document.getElementById('total-predictions').textContent = totalPredictions;
+
+
+            /* -------------------------------
+               RISK DISTRIBUTION PIE CHART
+            -------------------------------- */
+            new Chart(document.getElementById('riskChart'), {
+                type: 'pie',
+                data: {
+                    labels: ['Low', 'Medium', 'High', 'Critical'],
+                    datasets: [{
+                        data: [
+                            data.risk_distribution?.LOW || 0,
+                            data.risk_distribution?.MEDIUM || 0,
+                            data.risk_distribution?.HIGH || 0,
+                            data.risk_distribution?.CRITICAL || 0
+                        ],
+                        backgroundColor: ['#28a745', '#ffc107', '#fd7e14', '#dc3545']
+                    }]
+                }
+            });
+
+
+            /* -------------------------------
+               MONTHLY SPEND LINE CHART
+            -------------------------------- */
+            new Chart(document.getElementById('spendChart'), {
+                type: 'line',
+                data: {
+                    labels: data.monthly_spend?.labels || [],
+                    datasets: [{
+                        label: 'Monthly Spend',
+                        data: data.monthly_spend?.values || [],
+                        borderColor: '#0d6efd',
+                        backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                        tension: 0.4     // smooth curve
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: v => 'R' + v.toLocaleString()
+                            }
+                        }
+                    }
+                }
+            });
+
+
+            /* -------------------------------
+               TOP SUPPLIERS BAR CHART
+            -------------------------------- */
+            const suppliers = data.top_suppliers || [];
+            new Chart(document.getElementById('suppliersChart'), {
+                type: 'bar',
+                data: {
+                    labels: suppliers.map(s => s.name).slice(0, 10),
+                    datasets: [{
+                        label: 'Total Spend',
+                        data: suppliers.map(s => s.total).slice(0, 10),
+                        backgroundColor: '#0d6efd'
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', // horizontal bar chart
+                    scales: {
+                        x: {
+                            ticks: {
+                                callback: v => 'R' + v.toLocaleString()
+                            }
+                        }
+                    }
+                }
+            });
+
+
+            /* -------------------------------
+               FORECAST CHART (IF MODEL EXISTS)
+            -------------------------------- */
+            if (data.forecast) {
+                new Chart(document.getElementById('forecastChart'), {
+                    type: 'line',
+                    data: {
+                        labels: data.forecast.labels,
+                        datasets: [{
+                            label: 'Forecasted Spend',
+                            data: data.forecast.values,
+                            borderColor: '#28a745',
+                            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                            borderDash: [5, 5], // dashed line indicates prediction
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        scales: {
+                            y: {
+                                ticks: { callback: v => 'R' + v.toLocaleString() }
+                            }
+                        }
+                    }
+                });
+
+            } else {
+                // Display message if forecast model hasn't been trained
+                document.querySelector('#forecastChart').parentElement.innerHTML =
+                    '<p class="text-muted text-center mt-4">Forecast model not trained yet. Train the spend forecast model to see predictions.</p>';
+            }
+
+        })
+        .catch(error => console.error('Error loading dashboard data:', error));
+</script>
+{% endblock %}

@@ -1,0 +1,17 @@
+supplier_name,amount,date,currency,category,description,supplier_code,country,supplier_category
+Acme Corporation,15000.50,2024-01-15,ZAR,IT Services,Monthly service fee,ACM001,South Africa,IT Services
+Tech Solutions Inc,8500.00,2024-01-20,ZAR,Software,License renewal,TEC001,South Africa,Software
+Global Supplies Ltd,3200.75,2024-02-01,ZAR,Office Supplies,Office equipment,GLO001,South Africa,Manufacturing
+Digital Services Co,12000.00,2024-02-10,ZAR,Consulting,Quarterly consulting, DIG001,South Africa,Consulting
+Manufacturing Partners,25000.00,2024-02-15,ZAR,Products,Production materials,MAN001,South Africa,Manufacturing
+Logistics Experts,5500.25,2024-03-01,ZAR,Logistics,Shipping services,LOG001,South Africa,Logistics
+Consulting Group,18000.00,2024-03-05,ZAR,Consulting,Strategic planning,CON001,South Africa,Consulting
+Software Systems,9500.50,2024-03-10,ZAR,Software,Development tools,SOF001,South Africa,Software
+Hardware Distributors,15000.00,2024-03-15,ZAR,Hardware,Server equipment,HAR001,South Africa,Hardware
+Service Providers LLC,7200.00,2024-03-20,ZAR,Services,Maintenance contract,SER001,South Africa,IT Services
+Acme Corporation,15200.00,2024-04-01,ZAR,IT Services,Monthly service fee,ACM001,South Africa,IT Services
+Tech Solutions Inc,8600.00,2024-04-05,ZAR,Software,License renewal,TEC001,South Africa,Software
+Global Supplies Ltd,3300.00,2024-04-10,ZAR,Office Supplies,Office equipment,GLO001,South Africa,Manufacturing
+Digital Services Co,12500.00,2024-04-15,ZAR,Consulting,Quarterly consulting,DIG001,South Africa,Consulting
+Manufacturing Partners,25500.00,2024-04-20,ZAR,Products,Production materials,MAN001,South Africa,Manufacturing
+
