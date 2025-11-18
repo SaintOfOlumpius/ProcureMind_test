@@ -212,4 +212,8 @@ python manage.py collectstatic
 This project is provided as-is for demonstration purposes.
 
 
+Disclamer: due to my lack of experince with django and the time frame i did use the assistance of AI but the code logic and structure is mine hence i hope that still speaks for my skills
+
+
+
 
